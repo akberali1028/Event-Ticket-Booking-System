@@ -26,6 +26,7 @@
 - **Prisma service.** I asked Claude Code for only the boilerplate of [`backend/src/prisma/prisma.service.ts`](backend/src/prisma/prisma.service.ts). It wrote a Nest service that extends the generated Prisma Client. The service connects through the `@prisma/adapter-pg` adapter that Prisma 7 requires, reads `DATABASE_URL` through `ConfigService`, and connects or disconnects when the app starts and stops.
 - **Prisma module.** I asked Claude Code for only the boilerplate of [`backend/src/prisma/prisma.module.ts`](backend/src/prisma/prisma.module.ts), with no logic. It wrote a Nest module that provides and exports `PrismaService`, so other modules can import it.
 - **Auth service and controller.** I asked Claude Code for boilerplate for [`auth.service.ts`](backend/src/auth/auth.service.ts) and [`auth.controller.ts`](backend/src/auth/auth.controller.ts), with no logic. It added a `POST /api/auth/register` route that passes my `RegisterDto` to `AuthService.register()`. For now that method only throws `501 Not Implemented`. It also made `AuthModule` import `PrismaModule` so the service can use the database. The registration test now fails with 501 instead of 404, so the route is reached and only the logic is missing.
+- **Login DTO.** I asked Claude Code to create [`login.dto.ts`](backend/src/auth/dto/login.dto.ts). It wrote a `LoginDto` with `email` (`@IsEmail`) and `password` (`@IsString`), in the same style as my `RegisterDto`.
 
 ### Reflection
 - Prisma@latest pulled the newest version so i switchec back to a stable version 8

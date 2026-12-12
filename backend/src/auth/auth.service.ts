@@ -3,11 +3,16 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { hash } from 'bcryptjs';
 import { Prisma } from '../generated/prisma/client.js';
+import { JwtService } from '@nestjs/jwt';
+import { LoginDto } from './dto/login.dto.js';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
-
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,          // 👈 1. new: ask Nest for the JwtService
+  ) {}
+  
   async register(dto:RegisterDto){
     const hashedPassword = await hash(dto.password, 10);
 
@@ -23,4 +28,12 @@ export class AuthService {
         throw error;
         }
     }
+    async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const accessToken = await this.jwt.signAsync({ sub: user!.id, role: user!.role });
+    return { accessToken };
+  }
 }
+
+
+
