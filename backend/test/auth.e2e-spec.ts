@@ -108,7 +108,16 @@ describe('Auth (e2e)',()=> {
         .expect(401);
 
     });
-    it.todo('rejects an unknown email with 401');
+    it('rejects an unknown email with 401',async () => {
+
+      const email = uniqueEmail();
+
+      await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({email, password : 'i am a so and so'})
+      .expect(401);
+      
+    });
     it.todo('rejects a missing email or password with 400');
   });
 });
