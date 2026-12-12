@@ -1,2 +1,41 @@
 # Assessment brief (not part of the submission)
 prompts/Event Ticket Booking System Incubyte Assessment.pdf
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Test coverage
+coverage/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Skill folders for other AI tools (only Claude Code is used)
+.agents/
+.cursor/
+.devin/
+.windsurf/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated Prisma Client
+backend/src/generated/
