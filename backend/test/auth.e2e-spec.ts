@@ -63,5 +63,12 @@ describe('Auth: POST /api/auth/register (e2e)', () => {
       .expect(400);
 
   });
-  it.todo('ignores a role sent in the body, so nobody can register as ADMIN');
+  it('ignores a role sent in the body, so nobody can register as ADMIN', async () => {
+    const { body } = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ name: 'Test User', email:uniqueEmail(), password: 'correct horse battery',role:"ADMIN" })
+      .expect(201);
+
+    expect(body.role).toBe('USER');
+  });
 });
