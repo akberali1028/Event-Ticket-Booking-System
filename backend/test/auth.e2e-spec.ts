@@ -93,7 +93,21 @@ describe('Auth (e2e)',()=> {
       expect(body.accessToken).toEqual(expect.any(String));
 
     });
-    it.todo('rejects a wrong password with 401');
+    
+    it('rejects a wrong password with 401',async ()=> {
+      const email =uniqueEmail();
+
+      await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send({ name: 'Test User', email, password:'correct horse battery' })
+        .expect(201);
+
+      const {body} = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({email,password:'wrong password'})
+        .expect(401);
+
+    });
     it.todo('rejects an unknown email with 401');
     it.todo('rejects a missing email or password with 400');
   });

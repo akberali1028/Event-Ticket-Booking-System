@@ -1,7 +1,7 @@
-import { ConflictException, Injectable, NotImplementedException } from '@nestjs/common';
+import { ConflictException, Injectable, NotImplementedException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterDto } from './dto/register.dto.js';
-import { hash } from 'bcryptjs';
+import { compare, hash } from 'bcryptjs';
 import { Prisma } from '../generated/prisma/client.js';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto.js';
@@ -10,7 +10,7 @@ import { LoginDto } from './dto/login.dto.js';
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly jwt: JwtService,          // 👈 1. new: ask Nest for the JwtService
+    private readonly jwt: JwtService,         
   ) {}
   
   async register(dto:RegisterDto){
@@ -30,6 +30,12 @@ export class AuthService {
     }
     async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+
+    const passwordMatches = await compare(dto.password, user!.password);
+    if (!passwordMatches){
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
     const accessToken = await this.jwt.signAsync({ sub: user!.id, role: user!.role });
     return { accessToken };
   }
