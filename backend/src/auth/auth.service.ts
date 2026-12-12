@@ -31,8 +31,8 @@ export class AuthService {
     async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
 
-    const passwordMatches = await compare(dto.password, user!.password);
-    if (!passwordMatches){
+
+    if (!user || !(await compare(dto.password,user.password))){
       throw new UnauthorizedException('Invalid email or password');
     }
 
