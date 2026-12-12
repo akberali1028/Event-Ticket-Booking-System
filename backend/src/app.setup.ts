@@ -1,6 +1,7 @@
-import type { INestApplication } from '@nestjs/common';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
 
 /** Shared by main.ts and the e2e tests so both serve the same routes. */
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix('api');
+  app.useGlobalPipes(new ValidationPipe());
 }
