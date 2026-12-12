@@ -42,7 +42,20 @@ describe('Auth: POST /api/auth/register (e2e)', () => {
     await request(app.getHttpServer()).post('/api/auth/register').send(user).expect(201);
     await request(app.getHttpServer()).post('/api/auth/register').send(user).expect(409);
   });
-  it.todo('rejects a missing or invalid email with 400');
+  it('rejects a missing with 400', async ()=> {
+    await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ name: 'Test User', password: 'correct horse battery' })
+      .expect(400);
+  });
+
+  it('rejects an invalid with 400', async ()=> {
+    await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ name: 'Test User',email: 'not-an-email', password: 'correct horse battery' })
+      .expect(400);
+  });
+
   it.todo('rejects a password that is too short with 400');
   it.todo('ignores a role sent in the body, so nobody can register as ADMIN');
 });
