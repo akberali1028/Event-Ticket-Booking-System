@@ -35,7 +35,13 @@ describe('Auth: POST /api/auth/register (e2e)', () => {
     expect(body).not.toHaveProperty('password');
   });
 
-  it.todo('rejects an email that is already registered with 409');
+  it('rejects an email that is already registered with 409', async()=>{
+    const email = uniqueEmail();
+    const user = { name: 'Test User', email, password:' correct horse battery'};
+
+    await request(app.getHttpServer()).post('/api/auth/register').send(user).expect(201);
+    await request(app.getHttpServer()).post('/api/auth/register').send(user).expect(409);
+  });
   it.todo('rejects a missing or invalid email with 400');
   it.todo('rejects a password that is too short with 400');
   it.todo('ignores a role sent in the body, so nobody can register as ADMIN');
