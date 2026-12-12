@@ -102,7 +102,7 @@ describe('Auth (e2e)',()=> {
         .send({ name: 'Test User', email, password:'correct horse battery' })
         .expect(201);
 
-      const {body} = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/auth/login')
         .send({email,password:'wrong password'})
         .expect(401);
@@ -118,6 +118,18 @@ describe('Auth (e2e)',()=> {
       .expect(401);
       
     });
-    it.todo('rejects a missing email or password with 400');
+    it('rejects a missing email with 400', async () => {
+      await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ password: 'correct horse battery' })
+        .expect(400);
+    });
+
+    it('rejects a missing password with 400', async () => {
+      await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: uniqueEmail() })
+        .expect(400);
+    });
   });
 });
