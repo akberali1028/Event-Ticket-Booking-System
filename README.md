@@ -30,3 +30,4 @@
 ### Reflection
 - Prisma@latest pulled the newest version so i switchec back to a stable version 8
 - claude code added more than just boiler plate code for reg testing so i understood the code line by line
+- test was failing due to catching wrong error in db p2002 instead of P2002

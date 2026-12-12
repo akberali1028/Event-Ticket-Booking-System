@@ -56,6 +56,12 @@ describe('Auth: POST /api/auth/register (e2e)', () => {
       .expect(400);
   });
 
-  it.todo('rejects a password that is too short with 400');
+  it('rejects a password that is too short with 400', async () => {
+    await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ name: 'Test User',email: uniqueEmail(), password: 'correct' })
+      .expect(400);
+
+  });
   it.todo('ignores a role sent in the body, so nobody can register as ADMIN');
 });
