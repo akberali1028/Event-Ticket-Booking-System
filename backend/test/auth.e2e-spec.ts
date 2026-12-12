@@ -1,0 +1,42 @@
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/app.setup.js';
+
+describe('Auth: POST /api/auth/register (e2e)', () => {
+  let app: INestApplication<App>;
+
+  // shortcut: unique emails instead of cleaning the users table, add a DB reset once Prisma is wired into the app
+  const uniqueEmail = () => `user-${Date.now()}-${Math.random().toString(36).slice(2)}@test.io`;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('registers a new user and returns it without the password', async () => {
+    const email = uniqueEmail();
+
+    const { body } = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ name: 'Test User', email, password: 'correct horse battery' })
+      .expect(201);
+
+    expect(body).toMatchObject({ email, name: 'Test User', role: 'USER' });
+    expect(body.id).toEqual(expect.any(String));
+    expect(body).not.toHaveProperty('password');
+  });
+
+  it.todo('rejects an email that is already registered with 409');
+  it.todo('rejects a missing or invalid email with 400');
+  it.todo('rejects a password that is too short with 400');
+  it.todo('ignores a role sent in the body, so nobody can register as ADMIN');
+});
