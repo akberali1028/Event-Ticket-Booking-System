@@ -37,6 +37,17 @@ export class EventsService {
     }
   }
 
+  async addSeats(id: string, seats: number) {
+    try {
+      return await this.prisma.event.update({
+        where: { id },
+        data: { seatsAvailable: { increment: seats } },
+      });
+    } catch (error) {
+      this.rethrow(error);
+    }
+  }
+
   /** Turns Prisma's duplicate-code, record-not-found and still-has-bookings errors into 409, 404 and 409. */
   private rethrow(error: unknown): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

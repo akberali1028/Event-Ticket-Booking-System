@@ -4,6 +4,7 @@ import { AdminGuard } from '../auth/admin.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { EventsService } from './events.service.js';
 import { SearchEventsDto } from './dto/search-events.dto.js';
+import { AddSeatsDto } from './dto/add-seats.dto.js';
 
 @Controller('events')
 @UseGuards(JwtAuthGuard)
@@ -29,6 +30,13 @@ export class EventsController {
     @UseGuards(AdminGuard)
     update(@Param('id') id: string, @Body() dto: CreateEventDto){
         return this.eventsService.update(id, dto);
+    }
+
+    @Post(':id/add-seats')
+    @UseGuards(AdminGuard)
+    @HttpCode(200)
+    addSeats(@Param('id') id: string, @Body() dto: AddSeatsDto){
+        return this.eventsService.addSeats(id, dto.seats);
     }
 
     @Delete(':id')
