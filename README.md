@@ -43,6 +43,13 @@
   - `DELETE /api/events/:id` is admin only and returns 204. An unknown id gets 404.
 
   Claude Code moved the Prisma error handling (duplicate code → 409, not found → 404) into one helper that create, update and delete share. The two "unknown id gets 404" tests already passed before their routes existed, because any missing route also returns 404, so they only prove something now. All 36 e2e tests pass.
+- **Bookings (TDD).** I asked Claude Code to add booking tickets, adding seats, my bookings and cancelling in the same red-green style, following every booking rule in the brief, with an atomic seat decrement so two people can't overbook. It first moved the shared e2e helpers (login, valid event, create events) into [`backend/test/helpers.ts`](backend/test/helpers.ts), then added a `Booking` table (user, event, tickets, total price, booked-at time, `CONFIRMED`/`CANCELLED` status) and wrote [`backend/test/bookings.e2e-spec.ts`](backend/test/bookings.e2e-spec.ts) one endpoint at a time:
+  - `POST /api/events/:id/book` takes `{ tickets }`, which must be a whole number of at least 1. Seats are taken with one conditional database update ("only if the event hasn't started and has enough seats"), so concurrent requests can't oversell. A test fires 10 parallel 1-ticket bookings at a 5-seat event and expects exactly 5 to succeed. Too many tickets or a past event gets 400 and the seats don't change. The total price uses the ticket price at booking time.
+  - `POST /api/events/:id/add-seats` is admin only and takes `{ seats }` (a whole number of at least 1). An unknown event gets 404.
+  - `GET /api/bookings/me` lists only the user's own bookings, newest first, with each event. A test checks the total price stays the same after an admin changes the ticket price.
+  - `POST /api/bookings/:id/cancel` works only for the owner (403 otherwise), only before the event starts (400), and only once (409). It gives the seats back in the same transaction, and a test with two parallel cancels checks the seats come back only once.
+
+  Deleting an event that has bookings now gets 409, so booking history is never lost. The "unknown id gets 404" tests passed before their routes existed, as before. All 65 e2e tests pass.
 
 ### Reflection
 - Prisma@latest pulled the newest version so i switchec back to a stable version 8
