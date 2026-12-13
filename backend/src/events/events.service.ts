@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
@@ -14,11 +14,28 @@ export class EventsService {
         data: { ...dto, dateTime: new Date(dto.dateTime) },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('Event code already exists');
-      }
-      throw error;
+      this.rethrow(error);
     }
+  }
+
+  async update(id: string, dto: CreateEventDto) {
+    try {
+      return await this.prisma.event.update({
+        where: { id },
+        data: { ...dto, dateTime: new Date(dto.dateTime) },
+      });
+    } catch (error) {
+      this.rethrow(error);
+    }
+  }
+
+  /** Turns Prisma's duplicate-code and record-not-found errors into 409 and 404. */
+  private rethrow(error: unknown): never {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') throw new ConflictException('Event code already exists');
+      if (error.code === 'P2025') throw new NotFoundException('Event not found');
+    }
+    throw error;
   }
   findUpcooming(){
     return this.prisma.event.findMany({

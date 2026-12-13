@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AdminGuard } from '../auth/admin.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
@@ -23,5 +23,11 @@ export class EventsController {
     @Get('search')
     search(@Query() filters: SearchEventsDto){
         return this.eventsService.search(filters);
+    }
+
+    @Put(':id')
+    @UseGuards(AdminGuard)
+    update(@Param('id') id: string, @Body() dto: CreateEventDto){
+        return this.eventsService.update(id, dto);
     }
 }
