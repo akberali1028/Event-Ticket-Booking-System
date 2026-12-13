@@ -278,4 +278,38 @@ describe('Events (e2e)', () => {
         .expect(404);
     });
   });
+
+  describe('DELETE /api/events/:id', () => {
+    it('lets an admin delete an event with 204', async () => {
+      const token = await registerAndLogin('ADMIN');
+      const [event] = await createEvents(token, [validEvent()]);
+
+      await request(app.getHttpServer())
+        .delete(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(204);
+
+      const { body } = await request(app.getHttpServer())
+        .get('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(body.map((e: { id: string }) => e.id)).not.toContain(event.id);
+    });
+
+    it('blocks a regular user with 403', async () => {
+      const [event] = await createEvents(await registerAndLogin('ADMIN'), [validEvent()]);
+
+      await request(app.getHttpServer())
+        .delete(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${await registerAndLogin()}`)
+        .expect(403);
+    });
+
+    it('returns 404 for an event that does not exist', async () => {
+      await request(app.getHttpServer())
+        .delete(`/api/events/${crypto.randomUUID()}`)
+        .set('Authorization', `Bearer ${await registerAndLogin('ADMIN')}`)
+        .expect(404);
+    });
+  });
 });
