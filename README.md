@@ -1,5 +1,69 @@
 # Event Ticket Booking System
 
+## About
+
+A web app for booking tickets to concerts, conferences, sports matches and plays. Users sign up, search upcoming events by name, venue, category, date and price, book tickets, and see or cancel their bookings in My Bookings. Admins create, edit and delete events and add seats. Seats are taken with one atomic database update, so two people can't book the same last seat.
+
+## Tech stack
+
+- **Backend:** NestJS 12 (TypeScript, ESM), Prisma ORM 7 with PostgreSQL 16, JWT auth with bcrypt-hashed passwords, `class-validator` DTOs
+- **Frontend:** React 19, Vite 8, TypeScript, Tailwind CSS 4
+- **Tests:** Vitest and Supertest e2e tests against a separate `ticketing_test` database
+- **Database:** PostgreSQL in Docker (`docker-compose.yml`)
+
+## Run locally
+
+You need Node.js 22 or later and Docker.
+
+```bash
+# 1. Start PostgreSQL
+docker compose up -d
+
+# 2. Backend setup
+cd backend
+cp .env.example .env          # DATABASE_URL matches docker-compose.yml; set JWT_SECRET to any long random string
+npm install
+npx prisma generate           # writes the Prisma Client to src/generated/prisma
+npx prisma migrate deploy     # creates the tables
+npx prisma db seed            # demo admin and demo events
+
+# 3. Start the backend (http://localhost:3000/api)
+npm run start:dev
+
+# 4. Start the frontend in a second terminal (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend proxies `/api` to the backend on port 3000, so no CORS setup is needed.
+
+To run the tests: `cd backend && npm run test:e2e`. They create and empty their own `ticketing_test` database, so your app data stays as it is.
+
+## Admin login
+
+The seed ([`backend/prisma/seed.ts`](backend/prisma/seed.ts)) creates this admin account:
+
+- **Email:** `admin@demo.test`
+- **Password:** `demo-pass-123`
+
+New accounts from the sign-up page are regular users. The seed also adds 9 demo events: 8 upcoming (one sold out, one with only 7 seats left) and one from yesterday, which the app hides.
+
+## Screenshots
+
+| | |
+|---|---|
+| Sign in ![Sign in](docs/screenshots/01-login.png) | Sign up ![Sign up](docs/screenshots/01b-signup.png) |
+| Events dashboard ![Events dashboard](docs/screenshots/02-events-dashboard.png) | Search as you type ![Search](docs/screenshots/03-events-search.png) |
+| Booking drawer ![Booking](docs/screenshots/04-booking-dialog.png) | My Bookings ![My Bookings](docs/screenshots/05-my-bookings.png) |
+| Admin: events and new event ![Admin events](docs/screenshots/06-admin-manage-events.png) | Admin: edit event and add seats ![Admin edit](docs/screenshots/07-admin-edit-event.png) |
+
+## Test report
+
+The full output of the last run, with coverage, is in [`docs/test-report.txt`](docs/test-report.txt): 4 test files and 65 tests pass, with 98.43% statement coverage.
+
+![Test summary](docs/screenshots/08-test-summary.png)
+
 ## My AI Usage
 
 ### AI tools used
@@ -19,9 +83,19 @@
 
   Claude Code loads these when working in the backend, so the code it writes follows current NestJS and Prisma conventions.
 
+- **frontend-design skill** – used for the design pass of the frontend.
+- **Playwright MCP** – Claude Code drove the app in a real browser with it to check each flow and take the screenshots.
+- **ponytail plugin** for Claude Code – keeps changes to the smallest complete diff and makes Claude Code end each reply with what it skipped or didn't check.
+- **Claude chat** (claude.ai) – outside the editor I used it for the setup commands (Nest CLI, Prisma, Docker), to ask how things work (NestJS modules and guards, Prisma 7, JWT, red-green TDD and so on) and to understand errors before fixing them. Those conversations aren't in `prompts/`.
+
+The full Claude Code transcripts are in [`prompts/claude-code/`](prompts/claude-code/) (JSONL, one file per session, unedited except that my personal email address is redacted).
+
 ### Log
 
 - **Repository cleanup and `.gitignore`.** I gave Claude Code the assessment brief and asked it to remove anything not needed for the project. Only Claude Code is used here, so it deleted the copies of the agent skills that the tooling had made for other AI tools (Cursor, Devin, Windsurf and generic `.agents/` folders). It also wrote a root [`.gitignore`](.gitignore) for dependencies, build output, test coverage, `.env` files, logs, other AI tools' folders, the generated Prisma Client and editor files. I checked that `.env` is ignored and the assessment PDF stays out of the repository.
+- **Prisma setup, and the switch from Prisma 8 to 7.** I asked Claude Code to run the Prisma setup commands. `prisma@latest` installed a Prisma 8 release candidate, so I asked it to remove everything Prisma 8 had added and set up the stable Prisma 7 instead. It configured the `prisma-client` generator (ESM output to `backend/src/generated/prisma`, which is gitignored), the `@prisma/adapter-pg` driver adapter that Prisma 7 needs, and [`backend/prisma.config.ts`](backend/prisma.config.ts) for the schema path and `DATABASE_URL`. It then added the `User` model with a `Role` enum and the `init` migration. It recreated the Docker database volume to drop the sample tables Prisma 8 had made. `prisma init` had also copied agent skills for other AI tools (`.windsurf/`, `.agents/`), so it deleted those and reinstalled only the two Prisma skills, as plain copies for Claude Code. Two problems came up later:
+  - On Windows, the Prisma CLI can't read its config when the path starts with a lowercase drive letter (`c:\` instead of `C:\`). Running it from a `C:\` path fixes this.
+  - In Prisma 7, `migrate dev` no longer regenerates the client. After adding the events table, the TypeScript build failed because the `Category` type didn't exist yet, so `npx prisma generate` now runs after every schema change.
 - **Registration e2e test (red).** I asked Claude Code for boilerplate for the registration end-to-end test. It wrote [`backend/test/auth.e2e-spec.ts`](backend/test/auth.e2e-spec.ts) with one real test (`POST /api/auth/register` returns the new user without the password) and placeholder `todo` tests for duplicate emails, invalid input and blocking self-registration as ADMIN. It also added [`backend/src/app.setup.ts`](backend/src/app.setup.ts) so the app and the tests use the same `/api` prefix. The test fails with 404 because the endpoint doesn't exist yet, which is the "red" step.
 - **Prisma service.** I asked Claude Code for only the boilerplate of [`backend/src/prisma/prisma.service.ts`](backend/src/prisma/prisma.service.ts). It wrote a Nest service that extends the generated Prisma Client. The service connects through the `@prisma/adapter-pg` adapter that Prisma 7 requires, reads `DATABASE_URL` through `ConfigService`, and connects or disconnects when the app starts and stops.
 - **Prisma module.** I asked Claude Code for only the boilerplate of [`backend/src/prisma/prisma.module.ts`](backend/src/prisma/prisma.module.ts), with no logic. It wrote a Nest module that provides and exports `PrismaService`, so other modules can import it.
@@ -29,10 +103,10 @@
 - **Login DTO.** I asked Claude Code to create [`login.dto.ts`](backend/src/auth/dto/login.dto.ts). It wrote a `LoginDto` with `email` (`@IsEmail`) and `password` (`@IsString`), in the same style as my `RegisterDto`.
 - **Login validation tests.** I wrote the login e2e tests myself and asked Claude Code to finish the last `todo` in the same style. It replaced it with two tests: `POST /api/auth/login` without an email returns 400, and without a password returns 400.
 - **Events e2e test setup.** I asked Claude Code to create the events test file with only the setup and no test cases. It wrote [`backend/test/events.e2e-spec.ts`](backend/test/events.e2e-spec.ts), which starts the app in `beforeAll` (using `configureApp`, the same way as the auth tests) and closes it in `afterAll`.
-- **JWT auth guard.** I asked Claude Code to make a JWT auth guard. It wrote [`backend/src/auth/jwt-auth.guard.ts`](backend/src/auth/jwt-auth.guard.ts). The guard reads the `Authorization: Bearer <token>` header and checks the token with the `JwtService` my `AuthModule` already registers. It returns 401 when the token is missing or invalid, and otherwise puts the token's contents (`sub`, `role`) on `request.user`. It also wrote a small unit test, [`jwt-auth.guard.spec.ts`](backend/src/auth/jwt-auth.guard.spec.ts), with three cases: no token, an invalid token and a valid token. While doing this it found that I had installed `@nestjs/jwt` in the repository root instead of `backend/`, so it added it to `backend/package.json`.
+- **JWT auth guard.** I asked Claude Code to make a JWT auth guard. It wrote [`backend/src/auth/jwt-auth.guard.ts`](backend/src/auth/jwt-auth.guard.ts). The guard reads the `Authorization: Bearer <token>` header and checks the token with the `JwtService` my `AuthModule` already registers. It returns 401 when the token is missing or invalid, and otherwise puts the token's contents (`sub`, `role`) on `request.user`. It also wrote a small unit test with three cases (no token, an invalid token and a valid token), which I removed before committing; the guard is covered by the e2e tests instead. While doing this it found that I had installed `@nestjs/jwt` in the repository root instead of `backend/`, so it added it to `backend/package.json`.
 - **Events test login helper.** I asked Claude Code to add a helper inside the events test suite. It wrote `registerAndLogin()` in [`events.e2e-spec.ts`](backend/test/events.e2e-spec.ts). The helper registers a user with a unique email and the same fixed password as the auth tests, logs in, and returns the access token for calling protected event routes.
 - **Valid event helper.** I asked Claude Code to add a `validEvent()` helper below `registerAndLogin()` and use it in my last test. The helper returns a valid event body with every field the brief lists (code, name, venue, category, date and time, ticket price, seats available). Each call gets a unique code, and the date is 30 days ahead so the event is upcoming. My "block user from POST /api/events with 403" test now sends this body. Claude Code also had that test log in first, because without a token the guard returns 401 before the role check that gives 403 ever runs.
-- **Admin guard.** I asked Claude Code to create an admin guard in the auth folder. It wrote [`backend/src/auth/admin.guard.ts`](backend/src/auth/admin.guard.ts), which lets a request through only when `request.user.role` is `ADMIN` and otherwise returns 403. It's meant to run after `JwtAuthGuard`, which sets `request.user`. It also wrote [`admin.guard.spec.ts`](backend/src/auth/admin.guard.spec.ts) with three cases: an admin, a regular user and a request with no user.
+- **Admin guard.** I asked Claude Code to create an admin guard in the auth folder. It wrote [`backend/src/auth/admin.guard.ts`](backend/src/auth/admin.guard.ts), which lets a request through only when `request.user.role` is `ADMIN` and otherwise returns 403. It's meant to run after `JwtAuthGuard`, which sets `request.user`. It also wrote a unit test with three cases (an admin, a regular user and a request with no user), which I removed as well; the e2e tests check the 403s.
 - **Event table.** I asked Claude Code to add an events table to [`schema.prisma`](backend/prisma/schema.prisma) with id, code, name, venue, category, date and time, ticket price, seats available, and created and updated times. It added an `Event` model with a unique `code`. It also added a `Category` enum (`CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`, the examples in the brief) and stored `ticketPrice` as `Decimal(10, 2)` so prices are never rounded. Then it created and applied the `add_events` migration.
 - **Create event DTO.** I asked Claude Code to create [`create-event.dto.ts`](backend/src/events/dto/create-event.dto.ts). It wrote a `CreateEventDto` in the same `class-validator` style as my auth DTOs. Code, name and venue must be non-empty text. The category must be one of the `Category` values. The date must be an ISO date string. The ticket price must be a number of 0 or more with at most 2 decimal places, and seats available must be a whole number of 0 or more.
 - **Invalid event tests.** I asked Claude Code for an events test that expects 400 for invalid data, such as negative seats. It wrote one `it.each` test in [`events.e2e-spec.ts`](backend/test/events.e2e-spec.ts) that sends `validEvent()` with one bad field each time, as an admin. The bad fields are negative seats, fractional seats, a negative ticket price, an unknown category, an invalid date and an empty name. Each must get a 400.
@@ -55,6 +129,8 @@
   - Design pass: each event is a ticket stub with a large date, colour-coded by category, set in Big Shoulders Display and Figtree. Desktop has a header with tabs, a filter sidebar, a ticket grid, a booking drawer and a two-pane admin view. Mobile has a bottom tab bar, category chips, a filter sheet, stacked stubs and bottom sheets for booking and editing. Search updates as you type, and seat counts and bookings refresh after every action.
   - The browser checks caught two bugs that Claude Code fixed: the cancel confirmation stayed on screen after cancelling, and the admin edit form kept an old seat count after "Add seats", so saving would have undone it.
 - **Separate test database.** The e2e tests had been writing into the same database the app uses, which left about 480 test events in the app. I asked Claude Code to give the tests their own database and delete the test data. [`backend/vitest.config.e2e.ts`](backend/vitest.config.e2e.ts) now points the tests at the dev database's name plus `_test` (`ticketing_test`). [`backend/test/global-setup.ts`](backend/test/global-setup.ts) runs `prisma migrate deploy` on it, which creates the database the first time, and empties it before each run. It refuses to run on any database whose name doesn't end in `_test`. Claude Code then deleted the test users (`@test.io`), test events (`EVT-…`) and their bookings from the dev database in one transaction, keeping the real accounts and demo events. All 65 e2e tests pass on the new database.
+- **Screenshots, seed and README.** I asked Claude Code to take screenshots of every screen with Playwright, then to write the README sections and copy the session transcripts into `prompts/`. There was no seed yet, so it wrote [`backend/prisma/seed.ts`](backend/prisma/seed.ts) (run with `npx prisma db seed`, through `tsx`). The seed creates the demo admin and the demo events the app already used. Running it again resets the admin's password but leaves events that already exist alone. It also added [`backend/.env.example`](backend/.env.example) and a screenshot of the test summary, and copied the transcripts with my email address redacted.
+- **Final README pass.** I asked Claude Code to add anything from our sessions that the README was missing. It added the Prisma setup and the switch from Prisma 8 to 7, listed Claude chat and the ponytail plugin under the tools, fixed two links to guard unit tests I had deleted, and refreshed the transcript copy for this session.
 
 ### Reflection
 - Prisma@latest pulled the newest version so i switchec back to a stable version 8

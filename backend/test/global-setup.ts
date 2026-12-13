@@ -6,7 +6,7 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 
 /** Brings the test database up to the latest migration and empties it, so every run starts clean. */
 export default async function setup(project: TestProject) {
-  const url = project.config.env.DATABASE_URL;
+  const url = project.config.env.DATABASE_URL!; // set in vitest.config.e2e.ts
   const database = new URL(url).pathname.slice(1);
   if (!database.endsWith('_test')) throw new Error(`Refusing to wipe "${database}": e2e tests only run on a *_test database`);
 

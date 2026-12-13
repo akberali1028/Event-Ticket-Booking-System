@@ -1,0 +1,120 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90mC:/Project/Event-Ticket-Booking-System/backend[39m
+      [2mCoverage enabled with [22m[33mv8[39m
+
+Datasource "db": PostgreSQL database "ticketing_test", schema "public" at "localhost:5432"
+
+3 migrations found in prisma/migrations
+
+
+No pending migrations to apply.
+ [32m✓[39m test/app.e2e-spec.ts [2m([22m[2m1 test[22m[2m)[22m[33m 868[2mms[22m[39m
+     [33m[2m✓[22m[39m / (GET) [33m 863[2mms[22m[39m
+ [32m✓[39m test/auth.e2e-spec.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 3406[2mms[22m[39m
+       [33m[2m✓[22m[39m registers a new user and returns it without the password [33m 583[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects an email that is already registered with 409 [33m 586[2mms[22m[39m
+       [33m[2m✓[22m[39m logs in with correct credentials and returns 200 with an access token [33m 540[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects a wrong password with 401 [33m 492[2mms[22m[39m
+ [32m✓[39m test/events.e2e-spec.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 13375[2mms[22m[39m
+     [33m[2m✓[22m[39m allows GET /api/events with a valid token [33m 822[2mms[22m[39m
+     [33m[2m✓[22m[39m block user from POST /api/events with 403 [33m 475[2mms[22m[39m
+     [33m[2m✓[22m[39m lets an admin create an event with 201 [33m 581[2mms[22m[39m
+     [33m[2m✓[22m[39m return 409 on duplicate event code [33m 543[2mms[22m[39m
+     [33m[2m✓[22m[39m returns 400 when creating an event with negative seats available [33m 514[2mms[22m[39m
+     [33m[2m✓[22m[39m returns 400 when creating an event with fractional seats available [33m 457[2mms[22m[39m
+     [33m[2m✓[22m[39m returns 400 when creating an event with negative ticket price [33m 461[2mms[22m[39m
+     [33m[2m✓[22m[39m returns 400 when creating an event with unknown category [33m 505[2mms[22m[39m
+     [33m[2m✓[22m[39m returns 400 when creating an event with invalid date [33m 487[2mms[22m[39m
+     [33m[2m✓[22m[39m returns 400 when creating an event with empty name [33m 485[2mms[22m[39m
+     [33m[2m✓[22m[39m GET /api/events returns only upcoming events [33m 516[2mms[22m[39m
+       [33m[2m✓[22m[39m filters by part of the name, ignoring case [33m 498[2mms[22m[39m
+       [33m[2m✓[22m[39m filters by venue, category and price range together [33m 519[2mms[22m[39m
+       [33m[2m✓[22m[39m filters by date range [33m 527[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects an invalid filter with 400 [33m 496[2mms[22m[39m
+       [33m[2m✓[22m[39m lets an admin update an event [33m 514[2mms[22m[39m
+       [33m[2m✓[22m[39m blocks a regular user with 403 [33m 977[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects another event's code with 409 [33m 547[2mms[22m[39m
+       [33m[2m✓[22m[39m returns 404 for an event that does not exist [33m 543[2mms[22m[39m
+       [33m[2m✓[22m[39m lets an admin delete an event with 204 [33m 490[2mms[22m[39m
+       [33m[2m✓[22m[39m blocks a regular user with 403 [33m 970[2mms[22m[39m
+       [33m[2m✓[22m[39m returns 404 for an event that does not exist [33m 486[2mms[22m[39m
+ [32m✓[39m test/bookings.e2e-spec.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 28134[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects a request without a token with 401 [33m 969[2mms[22m[39m
+       [33m[2m✓[22m[39m books tickets, stores the total price and takes the seats [33m 1126[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects zero tickets with 400 and leaves the seats alone [33m 1053[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects negative tickets with 400 and leaves the seats alone [33m 973[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects fractional tickets with 400 and leaves the seats alone [33m 1043[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects tickets as text with 400 and leaves the seats alone [33m 989[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects no tickets with 400 and leaves the seats alone [33m 961[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects more tickets than seats available with 400 and leaves the seats alone [33m 986[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects booking an event that has already happened with 400 [33m 1012[2mms[22m[39m
+       [33m[2m✓[22m[39m returns 404 for an event that does not exist [33m 492[2mms[22m[39m
+       [33m[2m✓[22m[39m never sells more seats than exist when people book at the same time [33m 1216[2mms[22m[39m
+       [33m[2m✓[22m[39m stops an admin deleting an event that has bookings with 409 [33m 1003[2mms[22m[39m
+       [33m[2m✓[22m[39m lets an admin add seats [33m 1026[2mms[22m[39m
+       [33m[2m✓[22m[39m blocks a regular user with 403 [33m 938[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects zero seats with 400 [33m 901[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects negative seats with 400 [33m 913[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects fractional seats with 400 [33m 901[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects no seats with 400 [33m 923[2mms[22m[39m
+       [33m[2m✓[22m[39m returns 404 for an event that does not exist [33m 451[2mms[22m[39m
+       [33m[2m✓[22m[39m lists only the user's own bookings, newest first, with their events [33m 1890[2mms[22m[39m
+       [33m[2m✓[22m[39m keeps the total price from booking time after the ticket price changes [33m 981[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects a request without a token with 401 [33m 952[2mms[22m[39m
+       [33m[2m✓[22m[39m lets the owner cancel and gives the seats back [33m 997[2mms[22m[39m
+       [33m[2m✓[22m[39m blocks cancelling someone else's booking with 403 [33m 1415[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects cancelling twice with 409 and gives the seats back only once [33m 918[2mms[22m[39m
+       [33m[2m✓[22m[39m gives the seats back only once when two cancels arrive together [33m 906[2mms[22m[39m
+       [33m[2m✓[22m[39m rejects cancelling after the event has started with 400 [33m 872[2mms[22m[39m
+       [33m[2m✓[22m[39m returns 404 for a booking that does not exist [33m 424[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m65 passed[39m[22m[90m (65)[39m
+[2m   Start at [22m 20:03:46
+[2m   Duration [22m 43.62s[2m (transform 1.13s, setup 0ms, import 22.35s, tests 45.78s, environment 1ms)[22m
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   98.43 |    83.07 |     100 |   98.33 |                   
+ src               |     100 |       50 |     100 |     100 |                   
+  ...controller.ts |     100 |       50 |     100 |     100 | 4                 
+  app.module.ts    |     100 |      100 |     100 |     100 |                   
+  app.service.ts   |     100 |      100 |     100 |     100 |                   
+  app.setup.ts     |     100 |      100 |     100 |     100 |                   
+ src/auth          |      95 |    81.81 |     100 |   94.73 |                   
+  admin.guard.ts   |     100 |      100 |     100 |     100 |                   
+  ...controller.ts |     100 |       50 |     100 |     100 | 6                 
+  auth.module.ts   |     100 |      100 |     100 |     100 |                   
+  auth.service.ts  |   93.33 |       80 |     100 |   93.33 | 28                
+  ...auth.guard.ts |    90.9 |     87.5 |     100 |      90 | 18                
+ src/auth/dto      |     100 |      100 |     100 |     100 |                   
+  login.dto.ts     |     100 |      100 |     100 |     100 |                   
+  register.dto.ts  |     100 |      100 |     100 |     100 |                   
+ src/bookings      |     100 |    93.75 |     100 |     100 |                   
+  ...controller.ts |     100 |      100 |     100 |     100 |                   
+  ...ngs.module.ts |     100 |      100 |     100 |     100 |                   
+  ...gs.service.ts |     100 |    93.75 |     100 |     100 | 4                 
+ src/bookings/dto  |       0 |        0 |       0 |       0 |                   
+  ...ickets.dto.ts |       0 |        0 |       0 |       0 |                   
+ src/events        |   97.14 |    83.33 |     100 |   96.87 |                   
+  ...controller.ts |     100 |      100 |     100 |     100 |                   
+  events.module.ts |     100 |      100 |     100 |     100 |                   
+  ...ts.service.ts |      96 |    83.33 |     100 |   95.45 | 58                
+ src/events/dto    |     100 |       50 |     100 |     100 |                   
+  add-seats.dto.ts |       0 |        0 |       0 |       0 |                   
+  ...-event.dto.ts |     100 |       50 |     100 |     100 | 8                 
+  ...events.dto.ts |       0 |        0 |       0 |       0 |                   
+ ...nerated/prisma |     100 |      100 |     100 |     100 |                   
+  client.ts        |     100 |      100 |     100 |     100 |                   
+  enums.ts         |     100 |      100 |     100 |     100 |                   
+ ...risma/internal |     100 |      100 |     100 |     100 |                   
+  class.ts         |     100 |      100 |     100 |     100 |                   
+  ...aNamespace.ts |     100 |      100 |     100 |     100 |                   
+ src/prisma        |     100 |       50 |     100 |     100 |                   
+  prisma.module.ts |     100 |      100 |     100 |     100 |                   
+  ...ma.service.ts |     100 |       50 |     100 |     100 | 7                 
+ test              |     100 |      100 |     100 |     100 |                   
+  helpers.ts       |     100 |      100 |     100 |     100 |                   
+-------------------|---------|----------|---------|---------|-------------------
