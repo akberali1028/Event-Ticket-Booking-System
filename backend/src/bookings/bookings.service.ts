@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
@@ -29,6 +29,28 @@ export class BookingsService {
       where: { userId },
       include: { event: true },
       orderBy: { bookedAt: 'desc' },
+    });
+  }
+
+  cancel(userId: string, bookingId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      // Conditional UPDATE, so two cancels at once can't both give the seats back.
+      const { count } = await tx.booking.updateMany({
+        where: { id: bookingId, userId, status: 'CONFIRMED', event: { dateTime: { gt: new Date() } } },
+        data: { status: 'CANCELLED' },
+      });
+      const booking = await tx.booking.findUnique({ where: { id: bookingId } });
+      if (!booking) throw new NotFoundException('Booking not found');
+      if (count === 0) {
+        if (booking.userId !== userId) throw new ForbiddenException('You can only cancel your own bookings');
+        if (booking.status === 'CANCELLED') throw new ConflictException('Booking is already cancelled');
+        throw new BadRequestException('This event has already started');
+      }
+      await tx.event.update({
+        where: { id: booking.eventId },
+        data: { seatsAvailable: { increment: booking.tickets } },
+      });
+      return booking;
     });
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { BookingsService } from './bookings.service.js';
 import { BookTicketsDto } from './dto/book-tickets.dto.js';
@@ -18,5 +18,11 @@ export class BookingsController {
   @Get('bookings/me')
   findMine(@Req() req: AuthedRequest) {
     return this.bookingsService.findMine(req.user.sub);
+  }
+
+  @Post('bookings/:id/cancel')
+  @HttpCode(200)
+  cancel(@Req() req: AuthedRequest, @Param('id') bookingId: string) {
+    return this.bookingsService.cancel(req.user.sub, bookingId);
   }
 }
