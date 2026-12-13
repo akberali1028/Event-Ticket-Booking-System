@@ -37,6 +37,12 @@
 - **Create event DTO.** I asked Claude Code to create [`create-event.dto.ts`](backend/src/events/dto/create-event.dto.ts). It wrote a `CreateEventDto` in the same `class-validator` style as my auth DTOs. Code, name and venue must be non-empty text. The category must be one of the `Category` values. The date must be an ISO date string. The ticket price must be a number of 0 or more with at most 2 decimal places, and seats available must be a whole number of 0 or more.
 - **Invalid event tests.** I asked Claude Code for an events test that expects 400 for invalid data, such as negative seats. It wrote one `it.each` test in [`events.e2e-spec.ts`](backend/test/events.e2e-spec.ts) that sends `validEvent()` with one bad field each time, as an admin. The bad fields are negative seats, fractional seats, a negative ticket price, an unknown category, an invalid date and an empty name. Each must get a 400.
 - **Upcoming events test (red).** I asked Claude Code for a test that `GET /api/events` returns only upcoming events. The test creates one event 30 days ahead and one from yesterday, then checks the response body contains the future event's code and not the past one's. It fails for now, because my `findall()` still returns an empty list.
+- **Search, update and delete events (TDD).** I gave Claude Code the requirements for these three endpoints and asked for the same red-green commits as before. For each endpoint it first committed failing e2e tests, then the code that makes them pass:
+  - `GET /api/events/search` is for logged-in users. It has optional filters for name and venue (part of the text, any case), category, a date range (`from`/`to`) and a price range (`minPrice`/`maxPrice`), and an invalid filter gets 400. The tests give each event a unique venue or name, so leftover events from earlier runs can't affect the results.
+  - `PUT /api/events/:id` is admin only and takes a full event body checked by `CreateEventDto`. Another event's code gets 409 and an unknown id gets 404.
+  - `DELETE /api/events/:id` is admin only and returns 204. An unknown id gets 404.
+
+  Claude Code moved the Prisma error handling (duplicate code → 409, not found → 404) into one helper that create, update and delete share. The two "unknown id gets 404" tests already passed before their routes existed, because any missing route also returns 404, so they only prove something now. All 36 e2e tests pass.
 
 ### Reflection
 - Prisma@latest pulled the newest version so i switchec back to a stable version 8
