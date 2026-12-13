@@ -4,42 +4,14 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service.js';
+import * as helpers from './helpers.js';
+import { daysAhead, validEvent } from './helpers.js';
 
 describe('Events (e2e)', () => {
   let app: INestApplication<App>;
 
-  const registerAndLogin = async (role: 'USER' | 'ADMIN' = 'USER'): Promise<string> => {
-    const email = `user-${Date.now()}-${Math.random().toString(36).slice(2)}@test.io`;
-    const password = 'correct horse battery';
-
-    await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ name: 'Test User', email, password })
-      .expect(201);
-
-    if (role === 'ADMIN') {
-      await app.get(PrismaService).user.update({ where: { email }, data: { role: 'ADMIN' } });
-    }
-
-    const { body } = await request(app.getHttpServer())
-      .post('/api/auth/login')
-      .send({ email, password })
-      .expect(200);
-
-    return body.accessToken;
-  };
-
-  // A valid event body; the code is unique per call because event codes must not repeat.
-  const validEvent = () => ({
-    code: `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    name: 'Test Concert',
-    venue: 'Test Arena',
-    category: 'CONCERT',
-    dateTime: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days ahead, so it is upcoming
-    ticketPrice: 50,
-    seatsAvailable: 100,
-  });
+  const registerAndLogin = (role?: 'USER' | 'ADMIN') => helpers.registerAndLogin(app, role);
+  const createEvents = (token: string, events: object[]) => helpers.createEvents(app, token, events);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
@@ -150,22 +122,6 @@ describe('Events (e2e)', () => {
     expect(codes).toContain(future.code);
     expect(codes).not.toContain(past.code);
   });
-
-  // Creates events as an admin and returns the created bodies.
-  const createEvents = async (token: string, events: object[]) => {
-    const created = [];
-    for (const event of events) {
-      const { body } = await request(app.getHttpServer())
-        .post('/api/events')
-        .set('Authorization', `Bearer ${token}`)
-        .send(event)
-        .expect(201);
-      created.push(body);
-    }
-    return created;
-  };
-
-  const daysAhead = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
   describe('GET /api/events/search', () => {
     it('rejects a request without a token with 401', async () => {
