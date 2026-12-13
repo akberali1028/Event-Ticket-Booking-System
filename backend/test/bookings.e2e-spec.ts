@@ -187,4 +187,75 @@ describe('Bookings (e2e)', () => {
       expect(Number(body[0].totalPrice)).toBe(100);
     });
   });
+
+  describe('POST /api/bookings/:id/cancel', () => {
+    const cancel = (token: string, bookingId: string) =>
+      request(app.getHttpServer()).post(`/api/bookings/${bookingId}/cancel`).set('Authorization', `Bearer ${token}`);
+
+    // A user with a 2-ticket booking on a 100-seat event.
+    const bookedTwo = async (overrides: object = {}) => {
+      const admin = await registerAndLogin('ADMIN');
+      const [event] = await helpers.createEvents(app, admin, [{ ...validEvent(), seatsAvailable: 100, ...overrides }]);
+      const token = await registerAndLogin();
+      const { body: booking } = await book(token, event.id, { tickets: 2 }).expect(201);
+      return { admin, event, token, booking };
+    };
+
+    it('rejects a request without a token with 401', async () => {
+      const { booking } = await bookedTwo();
+      await request(app.getHttpServer()).post(`/api/bookings/${booking.id}/cancel`).expect(401);
+    });
+
+    it('lets the owner cancel and gives the seats back', async () => {
+      const { event, token, booking } = await bookedTwo();
+
+      const { body } = await cancel(token, booking.id).expect(200);
+
+      expect(body).toMatchObject({ id: booking.id, status: 'CANCELLED' });
+      expect(await seatsOf(event.id)).toBe(100);
+    });
+
+    it("blocks cancelling someone else's booking with 403", async () => {
+      const { event, booking } = await bookedTwo();
+
+      await cancel(await registerAndLogin(), booking.id).expect(403);
+
+      expect(await seatsOf(event.id)).toBe(98);
+    });
+
+    it('rejects cancelling twice with 409 and gives the seats back only once', async () => {
+      const { event, token, booking } = await bookedTwo();
+      await cancel(token, booking.id).expect(200);
+
+      await cancel(token, booking.id).expect(409);
+
+      expect(await seatsOf(event.id)).toBe(100);
+    });
+
+    it('gives the seats back only once when two cancels arrive together', async () => {
+      const { event, token, booking } = await bookedTwo();
+
+      const statuses = (await Promise.all([cancel(token, booking.id), cancel(token, booking.id)])).map((r) => r.status);
+
+      expect(statuses.sort()).toEqual([200, 409]);
+      expect(await seatsOf(event.id)).toBe(100);
+    });
+
+    it('rejects cancelling after the event has started with 400', async () => {
+      const { admin, event, token, booking } = await bookedTwo();
+      await request(app.getHttpServer())
+        .put(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({ ...validEvent(), code: event.code, seatsAvailable: 98, dateTime: daysAhead(-1) })
+        .expect(200);
+
+      await cancel(token, booking.id).expect(400);
+
+      expect(await seatsOf(event.id)).toBe(98);
+    });
+
+    it('returns 404 for a booking that does not exist', async () => {
+      await cancel(await registerAndLogin(), crypto.randomUUID()).expect(404);
+    });
+  });
 });
