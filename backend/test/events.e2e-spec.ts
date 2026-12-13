@@ -233,4 +233,49 @@ describe('Events (e2e)', () => {
         .expect(400);
     });
   });
+
+  describe('PUT /api/events/:id', () => {
+    it('lets an admin update an event', async () => {
+      const token = await registerAndLogin('ADMIN');
+      const [event] = await createEvents(token, [validEvent()]);
+      const changes = { ...validEvent(), name: 'Renamed Concert', ticketPrice: 75 };
+
+      const { body } = await request(app.getHttpServer())
+        .put(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(changes)
+        .expect(200);
+
+      expect(body).toMatchObject({ id: event.id, code: changes.code, name: 'Renamed Concert' });
+    });
+
+    it('blocks a regular user with 403', async () => {
+      const [event] = await createEvents(await registerAndLogin('ADMIN'), [validEvent()]);
+
+      await request(app.getHttpServer())
+        .put(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${await registerAndLogin()}`)
+        .send(validEvent())
+        .expect(403);
+    });
+
+    it("rejects another event's code with 409", async () => {
+      const token = await registerAndLogin('ADMIN');
+      const [first, second] = await createEvents(token, [validEvent(), validEvent()]);
+
+      await request(app.getHttpServer())
+        .put(`/api/events/${second.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...validEvent(), code: first.code })
+        .expect(409);
+    });
+
+    it('returns 404 for an event that does not exist', async () => {
+      await request(app.getHttpServer())
+        .put(`/api/events/${crypto.randomUUID()}`)
+        .set('Authorization', `Bearer ${await registerAndLogin('ADMIN')}`)
+        .send(validEvent())
+        .expect(404);
+    });
+  });
 });
