@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AdminGuard } from '../auth/admin.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
@@ -29,5 +29,12 @@ export class EventsController {
     @UseGuards(AdminGuard)
     update(@Param('id') id: string, @Body() dto: CreateEventDto){
         return this.eventsService.update(id, dto);
+    }
+
+    @Delete(':id')
+    @UseGuards(AdminGuard)
+    @HttpCode(204)
+    remove(@Param('id') id: string){
+        return this.eventsService.remove(id);
     }
 }

@@ -29,6 +29,14 @@ export class EventsService {
     }
   }
 
+  async remove(id: string) {
+    try {
+      await this.prisma.event.delete({ where: { id } });
+    } catch (error) {
+      this.rethrow(error);
+    }
+  }
+
   /** Turns Prisma's duplicate-code and record-not-found errors into 409 and 404. */
   private rethrow(error: unknown): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
