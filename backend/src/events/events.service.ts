@@ -37,11 +37,12 @@ export class EventsService {
     }
   }
 
-  /** Turns Prisma's duplicate-code and record-not-found errors into 409 and 404. */
+  /** Turns Prisma's duplicate-code, record-not-found and still-has-bookings errors into 409, 404 and 409. */
   private rethrow(error: unknown): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') throw new ConflictException('Event code already exists');
       if (error.code === 'P2025') throw new NotFoundException('Event not found');
+      if (error.code === 'P2003') throw new ConflictException('Event has bookings and cannot be deleted');
     }
     throw error;
   }
