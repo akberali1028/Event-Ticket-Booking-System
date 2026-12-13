@@ -23,4 +23,12 @@ export class BookingsService {
       });
     });
   }
+
+  findMine(userId: string) {
+    return this.prisma.booking.findMany({
+      where: { userId },
+      include: { event: true },
+      orderBy: { bookedAt: 'desc' },
+    });
+  }
 }

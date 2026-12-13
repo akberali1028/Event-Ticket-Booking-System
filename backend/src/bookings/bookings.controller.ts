@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { BookingsService } from './bookings.service.js';
 import { BookTicketsDto } from './dto/book-tickets.dto.js';
@@ -13,5 +13,10 @@ export class BookingsController {
   @Post('events/:id/book')
   book(@Req() req: AuthedRequest, @Param('id') eventId: string, @Body() dto: BookTicketsDto) {
     return this.bookingsService.book(req.user.sub, eventId, dto.tickets);
+  }
+
+  @Get('bookings/me')
+  findMine(@Req() req: AuthedRequest) {
+    return this.bookingsService.findMine(req.user.sub);
   }
 }
