@@ -8,13 +8,14 @@ import { EventsService } from './events.service.js';
 @UseGuards(JwtAuthGuard)
 export class EventsController {
     constructor(private readonly eventsService:EventsService){}
-    @Get()
-    findall(){
-        return [];
-    }
     @Post()
     @UseGuards(AdminGuard)
     create(@Body() dto:CreateEventDto){
         return this.eventsService.create(dto);
+    }
+
+    @Get()
+    findAll(){
+        return this.eventsService.findUpcooming();
     }
 }

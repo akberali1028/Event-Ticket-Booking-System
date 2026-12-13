@@ -19,4 +19,10 @@ export class EventsService {
       throw error;
     }
   }
+  findUpcooming(){
+    return this.prisma.event.findMany({
+        where: {dateTime: { gt: new Date()}},
+        orderBy: { dateTime: 'asc'},
+    })
+  }
 }
