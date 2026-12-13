@@ -28,3 +28,25 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+enum Category {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+}
+
+model Event {
+  id             String   @id @default(uuid())
+  /// No two events may share a code
+  code           String   @unique
+  name           String
+  venue          String
+  category       Category
+  dateTime       DateTime
+  /// Decimal, not Float, so money is never rounded
+  ticketPrice    Decimal  @db.Decimal(10, 2)
+  seatsAvailable Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
