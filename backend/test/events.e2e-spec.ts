@@ -94,4 +94,21 @@ describe('Events (e2e)', () => {
   });
   expect(body.id).toEqual(expect.any(String));
 });
+  it('return 409 on duplicate event code',async ()=> {
+    const token = await registerAndLogin('ADMIN')
+    const event = validEvent();
+
+    await request(app.getHttpServer())
+    .post('/api/events')
+    .set('Authorization', `Bearer ${token}`)
+    .send(event)
+    .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .send(event)
+      .expect(409);
+  });
+
 });
