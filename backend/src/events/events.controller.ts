@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AdminGuard } from '../auth/admin.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { EventsService } from './events.service.js';
+import { SearchEventsDto } from './dto/search-events.dto.js';
 
 @Controller('events')
 @UseGuards(JwtAuthGuard)
@@ -17,5 +18,10 @@ export class EventsController {
     @Get()
     findAll(){
         return this.eventsService.findUpcooming();
+    }
+
+    @Get('search')
+    search(@Query() filters: SearchEventsDto){
+        return this.eventsService.search(filters);
     }
 }
