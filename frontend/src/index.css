@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #17183b;
+  --color-paper: #e9ecf5;
+  --color-stub: #ffffff;
+  --color-muted: #5d6283;
+  --color-line: #d3d8e8;
+  --color-concert: #c2255c;
+  --color-conference: #3150c8;
+  --color-sports: #0b7f58;
+  --color-theatre: #b86e00;
+  --color-danger: #c92a2a;
+
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-sans: "Figtree", system-ui, sans-serif;
+
+  --animate-sheet-up: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-in: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-toast-in: toast-in 0.2s ease-out;
+}
+
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+@layer base {
+  body { @apply bg-paper text-ink font-sans antialiased; }
+  :focus-visible { outline: 3px solid var(--color-conference); outline-offset: 2px; }
+  input, select { @apply min-w-0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

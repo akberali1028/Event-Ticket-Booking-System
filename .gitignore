@@ -39,3 +39,4 @@ Thumbs.db
 
 # Generated Prisma Client
 backend/src/generated/
+.playwright-mcp/

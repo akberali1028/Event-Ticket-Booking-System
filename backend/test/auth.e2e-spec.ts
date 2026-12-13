@@ -8,7 +8,7 @@ import { configureApp } from '../src/app.setup.js';
 describe('Auth (e2e)',()=> {
   let app: INestApplication<App>;
 
-    // shortcut: unique emails instead of cleaning the users table, add a DB reset once Prisma is wired into the app
+    // The test DB is wiped once per run (test/global-setup.ts), so emails only need to be unique within a run.
     const uniqueEmail = () => `user-${Date.now()}-${Math.random().toString(36).slice(2)}@test.io`;
 
     beforeAll(async () => {
