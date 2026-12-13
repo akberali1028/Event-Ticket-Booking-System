@@ -148,4 +148,43 @@ describe('Bookings (e2e)', () => {
       await addSeats(await registerAndLogin('ADMIN'), crypto.randomUUID(), { seats: 5 }).expect(404);
     });
   });
+
+  describe('GET /api/bookings/me', () => {
+    const myBookings = (token: string) =>
+      request(app.getHttpServer()).get('/api/bookings/me').set('Authorization', `Bearer ${token}`);
+
+    it('rejects a request without a token with 401', async () => {
+      await request(app.getHttpServer()).get('/api/bookings/me').expect(401);
+    });
+
+    it("lists only the user's own bookings, newest first, with their events", async () => {
+      const [first, second] = [await createEvent(), await createEvent()];
+      const me = await registerAndLogin();
+      const someoneElse = await registerAndLogin();
+      const { body: older } = await book(me, first.id, { tickets: 1 }).expect(201);
+      const { body: newer } = await book(me, second.id, { tickets: 2 }).expect(201);
+      await book(someoneElse, first.id, { tickets: 1 }).expect(201);
+
+      const { body } = await myBookings(me).expect(200);
+
+      expect(body.map((b: { id: string }) => b.id)).toEqual([newer.id, older.id]);
+      expect(body[0].event).toMatchObject({ id: second.id, name: second.name });
+    });
+
+    it('keeps the total price from booking time after the ticket price changes', async () => {
+      const admin = await registerAndLogin('ADMIN');
+      const [event] = await helpers.createEvents(app, admin, [{ ...validEvent(), ticketPrice: 50 }]);
+      const me = await registerAndLogin();
+      await book(me, event.id, { tickets: 2 }).expect(201);
+
+      await request(app.getHttpServer())
+        .put(`/api/events/${event.id}`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({ ...validEvent(), code: event.code, ticketPrice: 80 })
+        .expect(200);
+
+      const { body } = await myBookings(me).expect(200);
+      expect(Number(body[0].totalPrice)).toBe(100);
+    });
+  });
 });
