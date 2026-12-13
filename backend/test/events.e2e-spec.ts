@@ -4,12 +4,12 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 
 describe('Events (e2e)', () => {
   let app: INestApplication<App>;
 
-  // Registers a fresh user and logs in, returning the access token for protected routes.
-  const registerAndLogin = async (): Promise<string> => {
+  const registerAndLogin = async (role: 'USER' | 'ADMIN' = 'USER'): Promise<string> => {
     const email = `user-${Date.now()}-${Math.random().toString(36).slice(2)}@test.io`;
     const password = 'correct horse battery';
 
@@ -17,6 +17,10 @@ describe('Events (e2e)', () => {
       .post('/api/auth/register')
       .send({ name: 'Test User', email, password })
       .expect(201);
+
+    if (role === 'ADMIN') {
+      await app.get(PrismaService).user.update({ where: { email }, data: { role: 'ADMIN' } });
+    }
 
     const { body } = await request(app.getHttpServer())
       .post('/api/auth/login')
@@ -71,4 +75,23 @@ describe('Events (e2e)', () => {
       .send(validEvent())
       .expect(403)
   });
+  it('lets an admin create an event with 201', async () => {
+  const token = await registerAndLogin('ADMIN');
+  const event = validEvent();
+
+  const { body } = await request(app.getHttpServer())
+    .post('/api/events')
+    .set('Authorization', `Bearer ${token}`)
+    .send(event)
+    .expect(201);
+
+  expect(body).toMatchObject({
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    seatsAvailable: event.seatsAvailable,
+  });
+  expect(body.id).toEqual(expect.any(String));
+});
 });
