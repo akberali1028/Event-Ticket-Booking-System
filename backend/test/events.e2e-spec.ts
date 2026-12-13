@@ -111,4 +111,20 @@ describe('Events (e2e)', () => {
       .expect(409);
   });
 
+  it.each([
+    ['negative seats available', { seatsAvailable: -1 }],
+    ['fractional seats available', { seatsAvailable: 1.5 }],
+    ['negative ticket price', { ticketPrice: -10 }],
+    ['unknown category', { category: 'PARTY' }],
+    ['invalid date', { dateTime: 'not-a-date' }],
+    ['empty name', { name: '' }],
+  ])('returns 400 when creating an event with %s', async (_case, override) => {
+    const token = await registerAndLogin('ADMIN');
+
+    await request(app.getHttpServer())
+      .post('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...validEvent(), ...override })
+      .expect(400);
+  });
 });
