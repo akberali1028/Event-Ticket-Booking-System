@@ -150,4 +150,87 @@ describe('Events (e2e)', () => {
     expect(codes).toContain(future.code);
     expect(codes).not.toContain(past.code);
   });
+
+  // Creates events as an admin and returns the created bodies.
+  const createEvents = async (token: string, events: object[]) => {
+    const created = [];
+    for (const event of events) {
+      const { body } = await request(app.getHttpServer())
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send(event)
+        .expect(201);
+      created.push(body);
+    }
+    return created;
+  };
+
+  const daysAhead = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+  describe('GET /api/events/search', () => {
+    it('rejects a request without a token with 401', async () => {
+      await request(app.getHttpServer()).get('/api/events/search').expect(401);
+    });
+
+    it('filters by part of the name, ignoring case', async () => {
+      const token = await registerAndLogin('ADMIN');
+      const tag = `Tag${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+      const [match] = await createEvents(token, [
+        { ...validEvent(), name: `Big ${tag} Night` },
+        { ...validEvent(), name: 'Something else' },
+      ]);
+
+      const { body } = await request(app.getHttpServer())
+        .get('/api/events/search')
+        .query({ name: tag.toLowerCase() })
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(body.map((e: { id: string }) => e.id)).toEqual([match.id]);
+    });
+
+    it('filters by venue, category and price range together', async () => {
+      const token = await registerAndLogin('ADMIN');
+      const venue = `Venue-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const [match] = await createEvents(token, [
+        { ...validEvent(), venue, category: 'SPORTS', ticketPrice: 50 },
+        { ...validEvent(), venue, category: 'SPORTS', ticketPrice: 500 },
+        { ...validEvent(), venue, category: 'THEATRE', ticketPrice: 50 },
+      ]);
+
+      const { body } = await request(app.getHttpServer())
+        .get('/api/events/search')
+        .query({ venue, category: 'SPORTS', minPrice: 40, maxPrice: 60 })
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(body.map((e: { id: string }) => e.id)).toEqual([match.id]);
+    });
+
+    it('filters by date range', async () => {
+      const token = await registerAndLogin('ADMIN');
+      const venue = `Venue-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const [match] = await createEvents(token, [
+        { ...validEvent(), venue, dateTime: daysAhead(10) },
+        { ...validEvent(), venue, dateTime: daysAhead(40) },
+      ]);
+
+      const { body } = await request(app.getHttpServer())
+        .get('/api/events/search')
+        .query({ venue, from: daysAhead(5), to: daysAhead(20) })
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(body.map((e: { id: string }) => e.id)).toEqual([match.id]);
+    });
+
+    it('rejects an invalid filter with 400', async () => {
+      const token = await registerAndLogin();
+      await request(app.getHttpServer())
+        .get('/api/events/search')
+        .query({ minPrice: 'cheap' })
+        .set('Authorization', `Bearer ${token}`)
+        .expect(400);
+    });
+  });
 });
