@@ -127,4 +127,27 @@ describe('Events (e2e)', () => {
       .send({ ...validEvent(), ...override })
       .expect(400);
   });
+
+  it('GET /api/events returns only upcoming events', async () => {
+    const token = await registerAndLogin('ADMIN');
+    const future = validEvent();
+    const past = { ...validEvent(), dateTime: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() };
+
+    for (const event of [future, past]) {
+      await request(app.getHttpServer())
+        .post('/api/events')
+        .set('Authorization', `Bearer ${token}`)
+        .send(event)
+        .expect(201);
+    }
+
+    const { body } = await request(app.getHttpServer())
+      .get('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    const codes = body.map((event: { code: string }) => event.code);
+    expect(codes).toContain(future.code);
+    expect(codes).not.toContain(past.code);
+  });
 });
