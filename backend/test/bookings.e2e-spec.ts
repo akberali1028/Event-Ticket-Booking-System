@@ -109,4 +109,43 @@ describe('Bookings (e2e)', () => {
         .expect(409);
     });
   });
+
+  describe('POST /api/events/:id/add-seats', () => {
+    const addSeats = (token: string, eventId: string, body: object) =>
+      request(app.getHttpServer())
+        .post(`/api/events/${eventId}/add-seats`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body);
+
+    it('lets an admin add seats', async () => {
+      const event = await createEvent({ seatsAvailable: 100 });
+
+      const { body } = await addSeats(await registerAndLogin('ADMIN'), event.id, { seats: 50 }).expect(200);
+
+      expect(body).toMatchObject({ id: event.id, seatsAvailable: 150 });
+      expect(await seatsOf(event.id)).toBe(150);
+    });
+
+    it('blocks a regular user with 403', async () => {
+      const event = await createEvent();
+      await addSeats(await registerAndLogin(), event.id, { seats: 50 }).expect(403);
+    });
+
+    it.each([
+      ['zero seats', { seats: 0 }],
+      ['negative seats', { seats: -5 }],
+      ['fractional seats', { seats: 2.5 }],
+      ['no seats', {}],
+    ])('rejects %s with 400', async (_case, body) => {
+      const event = await createEvent({ seatsAvailable: 100 });
+
+      await addSeats(await registerAndLogin('ADMIN'), event.id, body).expect(400);
+
+      expect(await seatsOf(event.id)).toBe(100);
+    });
+
+    it('returns 404 for an event that does not exist', async () => {
+      await addSeats(await registerAndLogin('ADMIN'), crypto.randomUUID(), { seats: 5 }).expect(404);
+    });
+  });
 });
